@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project AquaGrid | Jabalpur Water Security & Resource Management</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js for Interactive Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            hydro: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            },
+            aqua: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    /* Smooth panel transitions */
+    .tab-panel {
+      display: none;
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Range slider styling */
+    input[type="range"] {
+      accent-color: #0284c7;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- DESKTOP SIDEBAR NAVIGATION -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/90 z-30">
+    <!-- Brand Logo -->
+    <div class="flex items-center gap-3 px-6 h-18 py-5 border-b border-slate-100">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-hydro-600 to-aqua-600 flex items-center justify-center text-white shadow-md shadow-hydro-600/20">
+        <i data-lucide="droplets" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="font-display font-bold text-lg tracking-tight text-slate-900">AquaGrid</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-hydro-50 text-hydro-700 border border-hydro-200">JBP</span>
+        </div>
+        <p class="text-xs text-slate-500 font-medium">Jabalpur Water Security</p>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto" aria-label="Sidebar Navigation">
+      <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Grid Operations</p>
+      <button onclick="switchTab('monitoring')" data-nav="monitoring" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-hydro-50 text-hydro-700 shadow-xs">
+        <i data-lucide="activity" class="w-5 h-5 shrink-0"></i>
+        <span>Water Supply Monitoring</span>
+      </button>
+      <button onclick="switchTab('analytics')" data-nav="analytics" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+        <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0"></i>
+        <span>Usage Pattern Analysis</span>
+      </button>
+      <button onclick="switchTab('leakage')" data-nav="leakage" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+        <div class="flex items-center gap-3">
+          <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+          <span>Leakage & Disruptions</span>
+        </div>
+        <span id="sidebar-ticket-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">5</span>
+      </button>
+
+      <p class="px-3 pt-5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Citizen Sustainability</p>
+      <button onclick="switchTab('conservation')" data-nav="conservation" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+        <i data-lucide="sprout" class="w-5 h-5 shrink-0"></i>
+        <span>Conservation Tips</span>
+      </button>
+      <button onclick="switchTab('rainwater')" data-nav="rainwater" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+        <i data-lucide="cloud-rain" class="w-5 h-5 shrink-0"></i>
+        <span>Rainwater Harvesting</span>
+      </button>
+    </nav>
+
+    <!-- JMC Reservoir Quick Card in Sidebar -->
+    <div class="p-4 m-4 rounded-2xl bg-gradient-to-br from-slate-900 to-hydro-900 text-white shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold text-hydro-200 uppercase tracking-wider">Bargi Dam Reservoir</span>
+        <span class="flex items-center gap-1 text-[11px] font-medium text-emerald-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live
+        </span>
+      </div>
+      <div class="flex items-baseline justify-between">
+        <span class="font-display text-2xl font-bold">421.45 m</span>
+        <span class="text-xs text-hydro-200">84% Capacity</span>
+      </div>
+      <div class="w-full bg-white/15 h-2 rounded-full mt-2.5 overflow-hidden">
+        <div class="bg-gradient-to-r from-aqua-400 to-hydro-400 h-full rounded-full" style="width: 84%"></div>
+      </div>
+      <p class="text-[11px] text-slate-300 mt-2.5">Ranjhi & Lalpur WTP operating at 218 MLD</p>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <div class="flex-1 lg:pl-72 flex flex-col min-h-screen pb-20 lg:pb-0">
+    
+    <!-- TOP CIVIC HEADER -->
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <!-- Mobile Brand Title -->
+        <div class="flex items-center gap-2.5 lg:hidden">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-hydro-600 to-aqua-600 flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="droplets" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-display font-bold text-base text-slate-900 block leading-none">AquaGrid</span>
+            <span class="text-[11px] text-slate-500 font-medium">Jabalpur Smart Water</span>
+          </div>
+        </div>
+
+        <!-- Desktop Page Title & Breadcrumb -->
+        <div class="hidden lg:flex items-center gap-3">
+          <h1 id="header-page-title" class="font-display font-bold text-lg text-slate-900">Water Supply Monitoring</h1>
+          <span class="text-slate-300">|</span>
+          <span class="text-xs text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-hydro-600"></i>
+            Jabalpur Municipal Corporation (JMC) Zone Grid
+          </span>
+        </div>
+
+        <!-- Right Status & Emergency Helpline -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            <span>JMC Grid: <strong>Normal (92%)</strong></span>
+          </div>
+          <button onclick="showHelplineModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors cursor-pointer">
+            <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">JMC Helpline:</span>
+            <span>1800-233-0761</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN VIEWPORT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- =====================================================================
+           SECTION 1: WATER SUPPLY MONITORING
+           ===================================================================== -->
+      <section id="tab-monitoring" class="tab-panel active space-y-6">
+        
+        <!-- Live Upcoming Disruption Alert Banner -->
+        <div id="disruption-banner" class="rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-200/90 p-4 sm:p-5 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="megaphone" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900">JMC Maintenance Alert</span>
+                  <span class="text-xs font-medium text-amber-800">Scheduled Pipeline Valve Replacement</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-900 mt-1">
+                  Evening water supply in <span class="underline decoration-amber-400">Adhartal</span> & <span class="underline decoration-amber-400">Ranjhi</span> zones will be delayed by 45 mins tomorrow due to 600mm feeder line maintenance near Suhagi.
+                </p>
+                <p class="text-xs text-slate-600 mt-1">Advisory: Please store adequate drinking water during the morning 6:30 AM – 8:30 AM cycle.</p>
+              </div>
+            </div>
+            <button onclick="switchTab('leakage')" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start sm:self-center">
+              Report Local Issue
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Summary KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Supply Zones</span>
+              <div class="w-9 h-9 rounded-xl bg-hydro-50 text-hydro-600 flex items-center justify-center">
+                <i data-lucide="map" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span class="font-display text-2xl sm:text-3xl font-bold text-slate-900">8 / 10</span>
+              <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Optimal Flow</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">2 zones on low pressure / maintenance</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Next Scheduled Supply</span>
+              <div class="w-9 h-9 rounded-xl bg-aqua-50 text-aqua-600 flex items-center justify-center">
+                <i data-lucide="clock" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span class="font-display text-2xl sm:text-3xl font-bold text-slate-900">06:15 AM</span>
+              <span class="text-xs font-semibold text-hydro-700 bg-hydro-50 px-2 py-0.5 rounded-full">Morning Cycle</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">Wright Town, Napier Town & Civil Lines</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">WTP & Reservoir Status</span>
+              <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="waves" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span class="font-display text-2xl sm:text-3xl font-bold text-slate-900">84.2%</span>
+              <span class="text-xs font-semibold text-slate-600">Bargi + Khandari</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">218 MLD treated & pumped today</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Grid Alerts</span>
+              <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="bell-ring" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span class="font-display text-2xl sm:text-3xl font-bold text-slate-900">3 Alerts</span>
+              <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">2 Advisory</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">Adhartal, Ranjhi & Tilwara Ghat</p>
+          </div>
+        </div>
+
+        <!-- Filter & Search Controls for Jabalpur Wards -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Jabalpur Ward & Zone Supply Schedule</h2>
+              <p class="text-xs text-slate-500">Real-time pressure telemetry, reservoir source, and morning/evening valve timings</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <!-- Search Input -->
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="zone-search" type="text" oninput="renderZones()" placeholder="Search ward (e.g. Vijay Nagar)..." class="w-full sm:w-60 pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-hydro-500/30 focus:border-hydro-500" />
+              </div>
+              <!-- Status Filter -->
+              <select id="zone-status-filter" onchange="renderZones()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-hydro-500/30">
+                <option value="ALL">All Statuses (10)</option>
+                <option value="Optimal">Optimal Pressure</option>
+                <option value="Low Pressure">Low Pressure</option>
+                <option value="Scheduled Maintenance">Scheduled Maintenance</option>
+                <option value="Disruption">Disruption</option>
+              </select>
+              <!-- View Toggle (Cards vs Table) -->
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+                <button id="view-cards-btn" onclick="setZoneView('cards')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs cursor-pointer">Cards</button>
+                <button id="view-table-btn" onclick="setZoneView('table')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">Table</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cards Grid Container -->
+          <div id="zones-cards-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pt-2"></div>
+
+          <!-- Table Container -->
+          <div id="zones-table-container" class="hidden overflow-x-auto pt-2">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  <th class="py-3 px-4 rounded-tl-xl">Ward / Zone</th>
+                  <th class="py-3 px-4">Reservoir / WTP</th>
+                  <th class="py-3 px-4">Morning Supply</th>
+                  <th class="py-3 px-4">Evening Supply</th>
+                  <th class="py-3 px-4">Pressure</th>
+                  <th class="py-3 px-4 rounded-tr-xl">Status</th>
+                </tr>
+              </thead>
+              <tbody id="zones-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 2: USAGE PATTERN ANALYSIS
+           ===================================================================== -->
+      <section id="tab-analytics" class="tab-panel space-y-6">
+        
+        <!-- Filter & Controls Bar -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Household & Ward Consumption Telemetry</h2>
+            <p class="text-xs text-slate-500">Compare your household water footprint against Jabalpur ward benchmarks (CPHEEO standard: 135 LPCD)</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Ward Selector -->
+            <select id="analytics-ward" onchange="updateAnalyticsCharts()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-white">
+              <option value="Wright Town">Ward: Wright Town</option>
+              <option value="Vijay Nagar">Ward: Vijay Nagar</option>
+              <option value="Napier Town">Ward: Napier Town</option>
+              <option value="Civil Lines">Ward: Civil Lines</option>
+              <option value="Gorakhpur">Ward: Gorakhpur</option>
+              <option value="Adhartal">Ward: Adhartal</option>
+            </select>
+
+            <!-- Household Size -->
+            <select id="analytics-size" onchange="updateAnalyticsCharts()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-white">
+              <option value="4">4 Members (Family)</option>
+              <option value="2">2 Members (Couple)</option>
+              <option value="6">6+ Members (Joint)</option>
+            </select>
+
+            <!-- Timeframe Toggle -->
+            <div class="inline-flex rounded-xl bg-slate-100 p-1">
+              <button onclick="setAnalyticsPeriod('daily')" data-period="daily" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-hydro-700 shadow-xs cursor-pointer">Daily</button>
+              <button onclick="setAnalyticsPeriod('weekly')" data-period="weekly" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">Weekly</button>
+              <button onclick="setAnalyticsPeriod('monthly')" data-period="monthly" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">Monthly</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analytics Summary Metrics -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Your Avg. Consumption</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="metric-household-avg" class="font-display text-2xl sm:text-3xl font-bold text-slate-900">510 L/day</span>
+              <span id="metric-diff-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">-6% vs Ward Avg</span>
+            </div>
+            <p id="metric-lpcd-text" class="text-xs text-slate-500 mt-1.5">127.5 Liters per capita/day (Efficient)</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Peak Demand Window</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span class="font-display text-2xl sm:text-3xl font-bold text-hydro-700">6 AM – 9 AM</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-hydro-50 text-hydro-700">44% of Daily Load</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">Secondary evening peak: 6:30 PM – 8:30 PM</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Estimated Monthly Bill</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="metric-monthly-bill" class="font-display text-2xl sm:text-3xl font-bold text-slate-900">₹ 420</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-aqua-50 text-aqua-700">JMC Slab-1</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">15.3 kL/month projected volume</p>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Main Trend Line/Bar Chart -->
+          <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-display font-bold text-base text-slate-900">Household vs. Ward Average Consumption</h3>
+                <p id="trend-chart-subtitle" class="text-xs text-slate-500">Hourly & daily volume comparison in Liters</p>
+              </div>
+              <span class="text-xs font-medium text-hydro-700 bg-hydro-50 px-2.5 py-1 rounded-lg">Smart Meter Telemetry</span>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="consumptionTrendChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Category Breakdown Doughnut Chart -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900">End-Use Breakdown</h3>
+              <p class="text-xs text-slate-500">Distribution by household activity</p>
+            </div>
+            <div class="relative h-56 w-full my-3">
+              <canvas id="categoryDoughnutChart"></canvas>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50">
+                <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-hydro-600"></span>Domestic</span>
+                <span class="font-bold text-slate-900">52%</span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50">
+                <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-aqua-500"></span>Washing</span>
+                <span class="font-bold text-slate-900">26%</span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50">
+                <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Gardening</span>
+                <span class="font-bold text-slate-900">15%</span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-lg bg-rose-50/70">
+                <span class="flex items-center gap-1.5 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Drip/Loss</span>
+                <span class="font-bold text-rose-700">7%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Peak Hours Heatmap / Insight Bar -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900">24-Hour Grid Load & Peak Pressure Windows</h3>
+              <p class="text-xs text-slate-500">Shifting washing machine & motor pumping outside peak slots boosts neighborhood tail-end pressure</p>
+            </div>
+            <span class="text-xs font-semibold text-aqua-700 bg-aqua-50 px-3 py-1 rounded-full self-start">Tip: Run laundry after 10:00 AM</span>
+          </div>
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
+              <span class="text-[11px] font-semibold text-slate-500 block">12–3 AM</span>
+              <span class="text-xs font-bold text-slate-700 mt-1 block">Low (8%)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
+              <span class="text-[11px] font-semibold text-slate-500 block">3–6 AM</span>
+              <span class="text-xs font-bold text-slate-700 mt-1 block">Low (12%)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+              <span class="text-[11px] font-bold text-rose-700 block">6–9 AM</span>
+              <span class="text-xs font-extrabold text-rose-800 mt-1 block">PEAK (94%)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+              <span class="text-[11px] font-semibold text-amber-800 block">9–12 PM</span>
+              <span class="text-xs font-bold text-amber-900 mt-1 block">Mod (55%)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <span class="text-[11px] font-semibold text-emerald-700 block">12–3 PM</span>
+              <span class="text-xs font-bold text-emerald-800 mt-1 block">Ideal (28%)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <span class="text-[11px] font-semibold text-emerald-700 block">3–6 PM</span>
+              <span class="text-xs font-bold text-emerald-800 mt-1 block">Ideal (34%)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+              <span class="text-[11px] font-bold text-rose-700 block">6–9 PM</span>
+              <span class="text-xs font-extrabold text-rose-800 mt-1 block">PEAK (88%)</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
+              <span class="text-[11px] font-semibold text-slate-500 block">9–12 AM</span>
+              <span class="text-xs font-bold text-slate-700 mt-1 block">Low (22%)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 3: LEAKAGE & DISRUPTION REPORTING
+           ===================================================================== -->
+      <section id="tab-leakage" class="tab-panel space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Left: Submission Form (5 cols) -->
+          <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs self-start">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="wrench" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Report Leak or Disruption</h2>
+                <p class="text-xs text-slate-500">Direct dispatch to JMC Water Works rapid-response team</p>
+              </div>
+            </div>
+
+            <form id="leakage-form" onsubmit="submitLeakageReport(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Ward / Zone *</label>
+                <select id="report-ward" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-hydro-500/30">
+                  <option value="Wright Town">Wright Town (Zone 4)</option>
+                  <option value="Napier Town">Napier Town (Zone 4)</option>
+                  <option value="Vijay Nagar">Vijay Nagar (Zone 6)</option>
+                  <option value="Civil Lines">Civil Lines (Zone 3)</option>
+                  <option value="Gwarighat">Gwarighat (Zone 1)</option>
+                  <option value="Adhartal">Adhartal (Zone 8)</option>
+                  <option value="Ranjhi">Ranjhi (Zone 9)</option>
+                  <option value="Gorakhpur">Gorakhpur (Zone 2)</option>
+                  <option value="Madan Mahal">Madan Mahal (Zone 5)</option>
+                  <option value="Tilwara Ghat">Tilwara Ghat (Zone 1)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Street / Landmark / Colony *</label>
+                <input id="report-landmark" type="text" required placeholder="e.g., Near Ekta Chowk, Vijay Nagar" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-hydro-500/30" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Issue Type *</label>
+                  <select id="report-type" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-hydro-500/30">
+                    <option value="Burst Pipe">Burst Main / Pipe Leak</option>
+                    <option value="Low Pressure">Severe Low Pressure</option>
+                    <option value="No Supply">Complete No Supply</option>
+                    <option value="Valve Leak">Sluice Valve Overflow</option>
+                    <option value="Contaminated Water">Turbid / Contaminated Water</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">Severity Level *</label>
+                  <select id="report-severity" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-hydro-500/30">
+                    <option value="Medium">Medium (Steady Drip)</option>
+                    <option value="High">High (Road Flooding)</option>
+                    <option value="Critical">Critical (Main Line Rupture)</option>
+                    <option value="Low">Low (Minor Seepage)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Simulated Photo Attachment -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Attach Site Photo (Optional)</label>
+                <div class="flex items-center gap-3">
+                  <label class="flex-1 flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 hover:border-hydro-500 bg-slate-50 hover:bg-hydro-50/40 text-xs font-medium text-slate-600 cursor-pointer transition-colors">
+                    <i data-lucide="camera" class="w-4 h-4 text-hydro-600"></i>
+                    <span id="photo-file-label">Tap to attach photo evidence</span>
+                    <input id="report-photo" type="file" accept="image/*" onchange="handlePhotoPreview(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="simulateSamplePhoto()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+                    Use Sample
+                  </button>
+                </div>
+                <div id="photo-preview-box" class="hidden mt-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-lg bg-hydro-100 text-hydro-700 flex items-center justify-center">
+                      <i data-lucide="image" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <p id="photo-preview-name" class="text-xs font-semibold text-slate-800">leak_site_jbp.jpg</p>
+                      <p class="text-[11px] text-emerald-600 font-medium">Geo-tagged • Ready for JMC dispatch</p>
+                    </div>
+                  </div>
+                  <button type="button" onclick="clearPhotoPreview()" class="text-slate-400 hover:text-rose-600 p-1 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Additional Notes</label>
+                <textarea id="report-notes" rows="2" placeholder="Describe water wastage, duration, or nearby pole/house number..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-hydro-500/30"></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-hydro-600 to-hydro-700 hover:from-hydro-700 hover:to-hydro-800 text-white font-semibold text-sm shadow-md shadow-hydro-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Submit JMC Water Ticket</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Right: Live Ticket Status Feed (7 cols) -->
+          <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Live JMC Incident Tracker</h2>
+                <p class="text-xs text-slate-500">Real-time citizen reports & field engineer resolution status across Jabalpur</p>
+              </div>
+
+              <select id="ticket-status-filter" onchange="renderTickets()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white">
+                <option value="ALL">All Tickets</option>
+                <option value="Reported">Reported</option>
+                <option value="Dispatched">Dispatched</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+            </div>
+
+            <div id="tickets-list-container" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 4: CONSERVATION RECOMMENDATIONS
+           ===================================================================== -->
+      <section id="tab-conservation" class="tab-panel space-y-6">
+        
+        <!-- Profile Selector & Impact Tracker Header -->
+        <div class="bg-gradient-to-br from-hydro-900 via-hydro-800 to-aqua-900 rounded-2xl p-5 sm:p-7 text-white shadow-md">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 space-y-3">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 text-aqua-200">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Personalized Action Plan
+              </span>
+              <h2 class="font-display text-xl sm:text-2xl font-bold">Smart Water Conservation for Jabalpur Homes</h2>
+              <p class="text-xs sm:text-sm text-hydro-100 leading-relaxed">
+                Select your household profile below to tailor high-impact water-saving actions. Check off the actions you pledge to adopt to calculate your monthly savings.
+              </p>
+
+              <!-- Interactive Profile Pills -->
+              <div class="pt-2 flex flex-wrap gap-2">
+                <button onclick="setConservationProfile('all')" data-profile="all" class="profile-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-hydro-900 shadow-xs cursor-pointer">
+                  All Recommendations
+                </button>
+                <button onclick="setConservationProfile('peak')" data-profile="peak" class="profile-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white cursor-pointer">
+                  High Morning Peak
+                </button>
+                <button onclick="setConservationProfile('garden')" data-profile="garden" class="profile-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white cursor-pointer">
+                  Garden / Independent House
+                </button>
+                <button onclick="setConservationProfile('apartment')" data-profile="apartment" class="profile-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white cursor-pointer">
+                  Apartment / Flat
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Pledge Impact Card -->
+            <div class="lg:col-span-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-aqua-200">Your Monthly Pledge Impact</span>
+                <span id="pledge-count-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200">2 / 6 Active</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="bg-black/20 rounded-xl p-3">
+                  <span class="text-[11px] text-hydro-200 block">Water Saved</span>
+                  <span id="pledge-liters-saved" class="font-display text-xl sm:text-2xl font-bold text-white">3,450 L</span>
+                  <span class="text-[11px] text-emerald-300 block">per month</span>
+                </div>
+                <div class="bg-black/20 rounded-xl p-3">
+                  <span class="text-[11px] text-hydro-200 block">Est. Bill Savings</span>
+                  <span id="pledge-money-saved" class="font-display text-xl sm:text-2xl font-bold text-aqua-300">₹ 145</span>
+                  <span class="text-[11px] text-hydro-200 block">plus tank reserve</span>
+                </div>
+              </div>
+              <div class="w-full bg-white/15 h-2 rounded-full overflow-hidden">
+                <div id="pledge-progress-bar" class="bg-gradient-to-r from-emerald-400 to-aqua-300 h-full rounded-full transition-all duration-300" style="width: 33%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommendation Cards Grid -->
+        <div id="conservation-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 5: RAINWATER HARVESTING (RWH) PLANNING
+           ===================================================================== -->
+      <section id="tab-rainwater" class="tab-panel space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Left: Interactive RWH Calculator Inputs (5 cols) -->
+          <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5 self-start">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-aqua-50 text-aqua-600 flex items-center justify-center">
+                <i data-lucide="cloud-rain-wind" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Jabalpur RWH Potential Planner</h2>
+                <p class="text-xs text-slate-500">Calculate harvestable monsoon yield & recharge pit sizing</p>
+              </div>
+            </div>
+
+            <!-- Roof / Plot Area Input -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-700">Catchment / Roof Area</label>
+                <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
+                  <button type="button" id="unit-sqft" onclick="setRwhUnit('sqft')" class="px-2.5 py-1 rounded-md bg-white text-hydro-700 shadow-xs cursor-pointer">sq. ft.</button>
+                  <button type="button" id="unit-sqm" onclick="setRwhUnit('sqm')" class="px-2.5 py-1 rounded-md text-slate-600 cursor-pointer">sq. m.</button>
+                </div>
+              </div>
+              <input id="rwh-area-input" type="number" min="100" max="50000" value="1500" oninput="calculateRWH()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-display font-bold text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-hydro-500/30" />
+              <input id="rwh-area-slider" type="range" min="200" max="10000" step="50" value="1500" oninput="syncRwhArea(this.value)" class="w-full cursor-pointer" />
+            </div>
+
+            <!-- Roof / Surface Runoff Coefficient -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700">Roof / Catchment Surface Type</label>
+              <select id="rwh-surface" onchange="calculateRWH()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-hydro-500/30">
+                <option value="0.85">RCC Concrete Terrace (85% runoff efficiency)</option>
+                <option value="0.75">Sloped Metal / Tiled Roof (75% runoff efficiency)</option>
+                <option value="0.60">Paved Courtyard / Interlocking Tiles (60% runoff)</option>
+                <option value="0.30">Unpaved Garden / Open Soil (30% runoff)</option>
+              </select>
+            </div>
+
+            <!-- Jabalpur Annual Rainfall Slider -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-700">Jabalpur Annual Rainfall</label>
+                <span id="rwh-rainfall-label" class="text-xs font-bold text-hydro-700 bg-hydro-50 px-2 py-0.5 rounded-md">1,350 mm (IMD Normal)</span>
+              </div>
+              <input id="rwh-rainfall" type="range" min="900" max="1800" step="25" value="1350" oninput="calculateRWH()" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>900 mm (Dry Year)</span>
+                <span>1,350 mm (JBP Avg)</span>
+                <span>1,800 mm (Heavy)</span>
+              </div>
+            </div>
+
+            <!-- Household Members for Autonomy Calculation -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-700">Household Members (for autonomy estimate)</label>
+              <select id="rwh-members" onchange="calculateRWH()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="4" selected>4 Members (540 L/day demand)</option>
+                <option value="2">2 Members (270 L/day demand)</option>
+                <option value="6">6 Members (810 L/day demand)</option>
+                <option value="12">Apartment Society - 12 Members (1,620 L/day)</option>
+              </select>
+            </div>
+
+            <!-- JMC Rebate Info Box -->
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-start gap-2.5">
+              <i data-lucide="badge-check" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+              <p class="text-xs text-emerald-900 leading-relaxed">
+                <strong>JMC Building Bye-Laws Note:</strong> Plots ≥ 140 sq. m. (1,500 sq. ft.) in Jabalpur are eligible for up to <strong>6% Property Tax Rebate</strong> upon certified RWH installation.
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: Results & Engineering Blueprint (7 cols) -->
+          <div class="lg:col-span-7 space-y-5">
+            
+            <!-- Primary Output Banner -->
+            <div class="bg-gradient-to-br from-hydro-600 to-aqua-600 rounded-2xl p-6 text-white shadow-md">
+              <span class="text-xs font-bold uppercase tracking-wider text-hydro-100">Estimated Annual Harvestable Rainwater</span>
+              <div class="mt-2 flex flex-wrap items-baseline gap-3">
+                <span id="rwh-annual-liters" class="font-display text-3xl sm:text-4xl font-extrabold">1,59,908 Liters</span>
+                <span id="rwh-tankers-eq" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/20 text-white">≈ 32 Water Tankers (5,000L)</span>
+              </div>
+              <p class="text-xs sm:text-sm text-hydro-50 mt-2">
+                Provides <strong id="rwh-autonomy-days" class="underline decoration-aqua-200">296 days</strong> of complete household drinking & domestic water autonomy during dry summer months in Jabalpur.
+              </p>
+            </div>
+
+            <!-- 3 Technical Specification Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Recharge Pit Size</span>
+                <p id="rwh-pit-dim" class="font-display text-lg font-bold text-slate-900 mt-1">1.5m × 1.5m × 2.5m</p>
+                <p class="text-xs text-slate-500 mt-1">Filled with boulders, gravel & coarse Narmada sand</p>
+              </div>
+
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">First-Flush Filter</span>
+                <p id="rwh-filter-type" class="font-display text-lg font-bold text-hydro-700 mt-1">110mm Pop-up + Sand</p>
+                <p class="text-xs text-slate-500 mt-1">Diverts first 15 mins of monsoon roof dust</p>
+              </div>
+
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Est. Setup Cost</span>
+                <p id="rwh-est-cost" class="font-display text-lg font-bold text-emerald-700 mt-1">₹ 24,500</p>
+                <p class="text-xs text-slate-500 mt-1">Payback period: ~2.1 monsoon seasons</p>
+              </div>
+            </div>
+
+            <!-- Step-by-Step Implementation Guide -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-base text-slate-900">Recommended Setup Architecture</h3>
+                <span id="rwh-system-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-hydro-50 text-hydro-700">Borewell Recharge + Sump</span>
+              </div>
+
+              <div class="space-y-3">
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="w-6 h-6 rounded-full bg-hydro-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                  <div>
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-900">Terrace Slope & UPVC Gutter Collection</h4>
+                    <p class="text-xs text-slate-600 mt-0.5">Connect terrace rain outlets using 110mm UV-stabilized UPVC pipes with leaf-guard mesh domes at every downcomer.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="w-6 h-6 rounded-full bg-hydro-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                  <div>
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-900">First-Flush Diverter & Dual-Media Filter Chamber</h4>
+                    <p class="text-xs text-slate-600 mt-0.5">Install a vertical first-flush pipe before the 3-layer filtration chamber (40mm pebbles, 20mm gravel, coarse sand) to prevent borewell silting.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="w-6 h-6 rounded-full bg-aqua-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                  <div>
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-900">Underground Sump Storage & Aquifer Recharge</h4>
+                    <p class="text-xs text-slate-600 mt-0.5">Route filtered water first to your domestic underground sump; channel overflow directly into the percolation recharge pit to raise local Jabalpur groundwater levels.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-200/80 bg-white py-4 px-4 sm:px-8 text-xs text-slate-500">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <p><strong>Project AquaGrid</strong> • Smart Civic Water Security Initiative for Jabalpur (M.P.)</p>
+        <p>Data simulated for civic planning • Bargi Dam & JMC Zone Telemetry</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 flex items-center justify-around px-1 py-1.5" aria-label="Mobile Navigation">
+    <button onclick="switchTab('monitoring')" data-nav="monitoring" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-hydro-700 font-semibold text-[11px] flex-1">
+      <i data-lucide="activity" class="w-5 h-5 mb-0.5"></i>
+      <span>Supply</span>
+    </button>
+    <button onclick="switchTab('analytics')" data-nav="analytics" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium text-[11px] flex-1">
+      <i data-lucide="bar-chart-3" class="w-5 h-5 mb-0.5"></i>
+      <span>Usage</span>
+    </button>
+    <button onclick="switchTab('leakage')" data-nav="leakage" class="mobile-nav-btn relative flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium text-[11px] flex-1">
+      <i data-lucide="alert-triangle" class="w-5 h-5 mb-0.5"></i>
+      <span>Report</span>
+      <span class="absolute top-1 right-3 w-2 h-2 rounded-full bg-amber-500"></span>
+    </button>
+    <button onclick="switchTab('conservation')" data-nav="conservation" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium text-[11px] flex-1">
+      <i data-lucide="sprout" class="w-5 h-5 mb-0.5"></i>
+      <span>Save</span>
+    </button>
+    <button onclick="switchTab('rainwater')" data-nav="rainwater" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium text-[11px] flex-1">
+      <i data-lucide="cloud-rain" class="w-5 h-5 mb-0.5"></i>
+      <span>RWH</span>
+    </button>
+  </nav>
+
+  <!-- HELPLINE MODAL (Clean, Non-Alert Dialog) -->
+  <div id="helpline-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <i data-lucide="phone-call" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-base text-slate-900">JMC Water Emergency Contacts</h3>
+        </div>
+        <button onclick="closeHelplineModal()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-2.5 text-xs sm:text-sm">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-slate-900">JMC Central Control Room</p>
+            <p class="text-xs text-slate-500">24×7 Toll-Free Water Supply & Tanker Helpline</p>
+          </div>
+          <span class="font-display font-bold text-hydro-700">1800-233-0761</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-slate-900">Ranjhi & Lalpur WTP Desk</p>
+            <p class="text-xs text-slate-500">Main Transmission & Pressure Escalation</p>
+          </div>
+          <span class="font-display font-bold text-slate-800">0761-2620412</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-slate-900">CM Helpline (MP Civic)</p>
+            <p class="text-xs text-slate-500">Unresolved Grievance Escalation</p>
+          </div>
+          <span class="font-display font-bold text-slate-800">181</span>
+        </div>
+      </div>
+      <button onclick="closeHelplineModal()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer">
+        Close Directory
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT & MOCK JABALPUR TELEMETRY DATA
+       ===================================================================== -->
+  <script>
+    // 1. REALISTIC MOCK DATA FOR JABALPUR WARDS / ZONES
+    const JABALPUR_ZONES = [
+      { id: 'Z01', name: 'Wright Town', wardNo: 'Ward 24', reservoir: 'Lalpur WTP (Narmada)', morning: '06:15 AM – 08:00 AM', evening: '06:15 PM – 07:45 PM', pressureBar: '2.4 bar', status: 'Optimal', ohtLevel: 92 },
+      { id: 'Z02', name: 'Napier Town', wardNo: 'Ward 25', reservoir: 'Lalpur WTP (Narmada)', morning: '06:15 AM – 08:00 AM', evening: '06:15 PM – 07:45 PM', pressureBar: '2.3 bar', status: 'Optimal', ohtLevel: 89 },
+      { id: 'Z03', name: 'Vijay Nagar', wardNo: 'Ward 38', reservoir: 'Bargi Right Bank Canal', morning: '06:30 AM – 08:15 AM', evening: '06:30 PM – 08:00 PM', pressureBar: '2.1 bar', status: 'Optimal', ohtLevel: 85 },
+      { id: 'Z04', name: 'Civil Lines', wardNo: 'Ward 31', reservoir: 'Khandari Reservoir', morning: '06:00 AM – 07:45 AM', evening: '06:00 PM – 07:30 PM', pressureBar: '2.5 bar', status: 'Optimal', ohtLevel: 94 },
+      { id: 'Z05', name: 'Gwarighat', wardNo: 'Ward 54', reservoir: 'Gwarighat Intake Well', morning: '06:30 AM – 08:30 AM', evening: '06:30 PM – 08:15 PM', pressureBar: '2.2 bar', status: 'Optimal', ohtLevel: 88 },
+      { id: 'Z06', name: 'Adhartal', wardNo: 'Ward 62', reservoir: 'Ranjhi WTP', morning: '06:30 AM – 08:30 AM', evening: '07:15 PM – 08:30 PM (Delayed)', pressureBar: '1.3 bar', status: 'Low Pressure', ohtLevel: 54 },
+      { id: 'Z07', name: 'Ranjhi', wardNo: 'Ward 68', reservoir: 'Ranjhi WTP', morning: '06:00 AM – 07:45 AM', evening: 'Suspended (Valve Work)', pressureBar: '0.8 bar', status: 'Scheduled Maintenance', ohtLevel: 42 },
+      { id: 'Z08', name: 'Gorakhpur', wardNo: 'Ward 19', reservoir: 'Lalpur WTP (Narmada)', morning: '06:45 AM – 08:30 AM', evening: '06:45 PM – 08:15 PM', pressureBar: '2.0 bar', status: 'Optimal', ohtLevel: 81 },
+      { id: 'Z09', name: 'Madan Mahal', wardNo: 'Ward 22', reservoir: 'Lalpur WTP (Narmada)', morning: '06:30 AM – 08:15 AM', evening: '06:30 PM – 08:00 PM', pressureBar: '1.9 bar', status: 'Optimal', ohtLevel: 78 },
+      { id: 'Z10', name: 'Tilwara Ghat', wardNo: 'Ward 56', reservoir: 'Tilwara Intake WTP', morning: '07:00 AM – 08:15 AM', evening: '07:00 PM – 08:00 PM', pressureBar: '1.1 bar', status: 'Disruption', ohtLevel: 36 }
+    ];
+
+    // 2. INITIAL LEAKAGE & DISRUPTION TICKETS
+    let LEAKAGE_TICKETS = [
+      {
+        id: 'JMC-2026-8412',
+        ward: 'Adhartal',
+        landmark: 'Near Suhagi Overbridge, Main Feeder Road',
+        type: 'Burst Pipe',
+        severity: 'Critical',
+        status: 'In Progress',
+        time: '35 mins ago',
+        notes: '600mm distribution sub-main leaking heavily near culvert; JMC JCB crew on site.',
+        hasPhoto: true
+      },
+      {
+        id: 'JMC-2026-8409',
+        ward: 'Vijay Nagar',
+        landmark: 'Scheme No. 41, Near Ahinsa Chowk',
+        type: 'Valve Leak',
+        severity: 'Medium',
+        status: 'Dispatched',
+        time: '2 hours ago',
+        notes: 'Air release valve chamber overflowing onto service lane during morning supply.',
+        hasPhoto: true
+      },
+      {
+        id: 'JMC-2026-8404',
+        ward: 'Tilwara Ghat',
+        landmark: 'Bhedaghat Bypass Junction',
+        type: 'Low Pressure',
+        severity: 'High',
+        status: 'Reported',
+        time: '3 hours ago',
+        notes: 'Tail-end households receiving trickling flow since yesterday evening.',
+        hasPhoto: false
+      },
+      {
+        id: 'JMC-2026-8395',
+        ward: 'Wright Town',
+        landmark: 'Gate No. 4, Near Stadium',
+        type: 'Contaminated Water',
+        severity: 'High',
+        status: 'Resolved',
+        time: 'Yesterday, 6:40 PM',
+        notes: 'Initial 5 mins turbidity resolved after JMC line flushing.',
+        hasPhoto: false
+      },
+      {
+        id: 'JMC-2026-8388',
+        ward: 'Gorakhpur',
+        landmark: 'Katanga Crossing, Near Gurudwara',
+        type: 'Burst Pipe',
+        severity: 'Low',
+        status: 'Resolved',
+        time: '2 days ago',
+        notes: 'Service ferrule joint tightened and sealed by Zone 2 plumber.',
+        hasPhoto: true
+      }
+    ];
+
+    // 3. CONSERVATION RECOMMENDATIONS DATA
+    const CONSERVATION_TIPS = [
+      {
+        id: 'tip-1',
+        title: 'Install Low-Flow Tap Aerators',
+        category: 'peak',
+        desc: 'Attach ₹120 brass/ABS foam aerators to kitchen and washbasin taps to cut flow from 12 L/min to 5 L/min without losing feel.',
+        litersSaved: 1800,
+        rupeesSaved: 75,
+        difficulty: 'Easy • ₹120',
+        checked: true
+      },
+      {
+        id: 'tip-2',
+        title: 'Reuse RO Reject Water for Mopping & Plants',
+        category: 'apartment',
+        desc: 'Every 1L of RO drinking water produces ~3L reject water. Collect it in a drum for floor mopping, toilet flushing, and balcony plants.',
+        litersSaved: 1650,
+        rupeesSaved: 70,
+        difficulty: 'Zero Cost',
+        checked: true
+      },
+      {
+        id: 'tip-3',
+        title: 'Switch to Drip / Early-Morning Garden Watering',
+        category: 'garden',
+        desc: 'Water lawns before 7:30 AM instead of afternoon hose spraying to prevent 45% evaporation loss in Jabalpur summer heat.',
+        litersSaved: 2400,
+        rupeesSaved: 95,
+        difficulty: 'Easy',
+        checked: false
+      },
+      {
+        id: 'tip-4',
+        title: 'Shift Washing Machine to Off-Peak (11 AM – 4 PM)',
+        category: 'peak',
+        desc: 'Run full-load laundry outside the 6–9 AM grid peak to preserve overhead tank pressure and save ~45 L per cycle.',
+        litersSaved: 1100,
+        rupeesSaved: 45,
+        difficulty: 'Habit Change',
+        checked: false
+      },
+      {
+        id: 'tip-5',
+        title: 'Dual-Flush Cistern Bottle Retrofit',
+        category: 'apartment',
+        desc: 'Place a 1-liter sand-filled sealed bottle inside older single-flush toilet cisterns to save 1L on every single flush.',
+        litersSaved: 1350,
+        rupeesSaved: 55,
+        difficulty: '5-Min DIY',
+        checked: false
+      },
+      {
+        id: 'tip-6',
+        title: 'Bucket Wash Instead of Hose for Vehicles',
+        category: 'garden',
+        desc: 'Washing a car or two-wheeler with a running garden pipe consumes 250+ Liters; two buckets achieve the same shine in 35 Liters.',
+        litersSaved: 1900,
+        rupeesSaved: 80,
+        difficulty: 'Zero Cost',
+        checked: false
+      }
+    ];
+
+    // Global State
+    let currentZoneView = 'cards';
+    let currentAnalyticsPeriod = 'daily';
+    let currentProfileFilter = 'all';
+    let rwhUnit = 'sqft';
+    let trendChartInstance = null;
+    let doughnutChartInstance = null;
+    let attachedPhotoName = '';
+
+    // =====================================================================
+    // NAVIGATION & TAB SWITCHING
+    // =====================================================================
+    const TAB_TITLES = {
+      monitoring: 'Water Supply Monitoring',
+      analytics: 'Usage Pattern Analysis',
+      leakage: 'Leakage & Disruption Reporting',
+      conservation: 'Conservation Recommendations',
+      rainwater: 'Rainwater Harvesting Planner'
+    };
+
+    function switchTab(tabId) {
+      // Update panels
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+      const activePanel = document.getElementById(`tab-${tabId}`);
+      if (activePanel) activePanel.classList.add('active');
+
+      // Update Desktop Sidebar Buttons
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === tabId) {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-all bg-hydro-50 text-hydro-700 shadow-xs';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all';
+        }
+      });
+
+      // Update Mobile Bottom Nav Buttons
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        if (btn.dataset.nav === tabId) {
+          btn.classList.remove('text-slate-500', 'font-medium');
+          btn.classList.add('text-hydro-700', 'font-semibold', 'bg-hydro-50/70');
+        } else {
+          btn.classList.remove('text-hydro-700', 'font-semibold', 'bg-hydro-50/70');
+          btn.classList.add('text-slate-500', 'font-medium');
+        }
+      });
+
+      // Update Header Title
+      const headerTitle = document.getElementById('header-page-title');
+      if (headerTitle) headerTitle.textContent = TAB_TITLES[tabId] || 'Project AquaGrid';
+
+      // Resize charts if switching to analytics
+      if (tabId === 'analytics' && trendChartInstance) {
+        setTimeout(() => {
+          trendChartInstance.resize();
+          doughnutChartInstance.resize();
+        }, 50);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =====================================================================
+    // SECTION 1: RENDER JABALPUR ZONES
+    // =====================================================================
+    function getStatusBadgeHTML(status) {
+      const styles = {
+        'Optimal': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Low Pressure': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Scheduled Maintenance': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Disruption': 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+      const dotColors = {
+        'Optimal': 'bg-emerald-500',
+        'Low Pressure': 'bg-amber-500',
+        'Scheduled Maintenance': 'bg-indigo-500',
+        'Disruption': 'bg-rose-500'
+      };
+      return `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${styles[status] || styles['Optimal']}">
+          <span class="w-1.5 h-1.5 rounded-full ${dotColors[status] || 'bg-emerald-500'}"></span>
+          ${status}
+        </span>
+      `;
+    }
+
+    function setZoneView(view) {
+      currentZoneView = view;
+      const cardsBtn = document.getElementById('view-cards-btn');
+      const tableBtn = document.getElementById('view-table-btn');
+      const cardsContainer = document.getElementById('zones-cards-container');
+      const tableContainer = document.getElementById('zones-table-container');
+
+      if (view === 'cards') {
+        cardsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs cursor-pointer';
+        tableBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
+        cardsContainer.classList.remove('hidden');
+        tableContainer.classList.add('hidden');
+      } else {
+        tableBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs cursor-pointer';
+        cardsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
+        tableContainer.classList.remove('hidden');
+        cardsContainer.classList.add('hidden');
+      }
+    }
+
+    function renderZones() {
+      const query = document.getElementById('zone-search').value.toLowerCase().trim();
+      const statusFilter = document.getElementById('zone-status-filter').value;
+
+      const filtered = JABALPUR_ZONES.filter(z => {
+        const matchesQuery = z.name.toLowerCase().includes(query) || z.wardNo.toLowerCase().includes(query) || z.reservoir.toLowerCase().includes(query);
+        const matchesStatus = statusFilter === 'ALL' || z.status === statusFilter;
+        return matchesQuery && matchesStatus;
+      });
+
+      const cardsContainer = document.getElementById('zones-cards-container');
+      const tableBody = document.getElementById('zones-table-body');
+
+      if (filtered.length === 0) {
+        const emptyHtml = `<div class="col-span-full py-10 text-center text-sm text-slate-500">No Jabalpur wards match your filter criteria.</div>`;
+        cardsContainer.innerHTML = emptyHtml;
+        tableBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-sm text-slate-500">No matching wards found.</td></tr>`;
+        return;
+      }
+
+      // Render Cards
+      cardsContainer.innerHTML = filtered.map(z => `
+        <div class="rounded-2xl border border-slate-200/90 p-4 hover:border-hydro-300 hover:shadow-sm transition-all bg-white flex flex-col justify-between space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-display font-bold text-base text-slate-900">${z.name}</h3>
+                <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${z.wardNo}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                <i data-lucide="database" class="w-3 h-3 text-hydro-600"></i> ${z.reservoir}
+              </p>
+            </div>
+            ${getStatusBadgeHTML(z.status)}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 bg-slate-50/90 p-3 rounded-xl border border-slate-100 text-xs">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Morning Cycle</span>
+              <span class="font-semibold text-slate-800 mt-0.5 block">${z.morning}</span>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Evening Cycle</span>
+              <span class="font-semibold text-slate-800 mt-0.5 block">${z.evening}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-0.5">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-500">OHT Tank:</span>
+              <div class="w-20 h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full ${z.ohtLevel > 70 ? 'bg-hydro-500' : z.ohtLevel > 45 ? 'bg-amber-500' : 'bg-rose-500'}" style="width: ${z.ohtLevel}%"></div>
+              </div>
+              <span class="font-bold text-slate-700">${z.ohtLevel}%</span>
+            </div>
+            <span class="font-semibold text-slate-700">Line: <strong class="text-hydro-700">${z.pressureBar}</strong></span>
+          </div>
+        </div>
+      `).join('');
+
+      // Render Table Rows
+      tableBody.innerHTML = filtered.map(z => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3.5 px-4">
+            <span class="font-bold text-slate-900 block">${z.name}</span>
+            <span class="text-xs text-slate-500">${z.wardNo}</span>
+          </td>
+          <td class="py-3.5 px-4 text-xs font-medium text-slate-700">${z.reservoir}</td>
+          <td class="py-3.5 px-4 text-xs font-semibold text-slate-800">${z.morning}</td>
+          <td class="py-3.5 px-4 text-xs font-semibold text-slate-800">${z.evening}</td>
+          <td class="py-3.5 px-4 text-xs font-bold text-hydro-700">${z.pressureBar}</td>
+          <td class="py-3.5 px-4">${getStatusBadgeHTML(z.status)}</td>
+        </tr>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // =====================================================================
+    // SECTION 2: USAGE PATTERN ANALYSIS CHARTS (Chart.js)
+    // =====================================================================
+    function initAnalyticsCharts() {
+      const ctxTrend = document.getElementById('consumptionTrendChart').getContext('2d');
+      trendChartInstance = new Chart(ctxTrend, {
+        type: 'bar',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [
+            {
+              label: 'Your Household (Liters)',
+              data: [490, 515, 480, 520, 505, 560, 500],
+              backgroundColor: '#0284c7',
+              borderRadius: 8,
+              barPercentage: 0.55
+            },
+            {
+              label: 'Ward Benchmark Avg (Liters)',
+              data: [540, 540, 540, 540, 540, 580, 560],
+              backgroundColor: '#99f6e4',
+              borderColor: '#0d9488',
+              borderWidth: 1.5,
+              borderRadius: 8,
+              barPercentage: 0.55
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { boxWidth: 12, usePointStyle: true, font: { family: 'Inter', size: 12 } }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' }
+            }
+          }
+        }
+      });
+
+      const ctxDoughnut = document.getElementById('categoryDoughnutChart').getContext('2d');
+      doughnutChartInstance = new Chart(ctxDoughnut, {
+        type: 'doughnut',
+        data: {
+          labels: ['Domestic & Kitchen', 'Laundry & Washing', 'Gardening & Outdoor', 'Minor Drip / Loss'],
+          datasets: [{
+            data: [52, 26, 15, 7],
+            backgroundColor: ['#0284c7', '#14b8a6', '#10b981', '#f43f5e'],
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    function setAnalyticsPeriod(period) {
+      currentAnalyticsPeriod = period;
+      document.querySelectorAll('.period-btn').forEach(btn => {
+        if (btn.dataset.period === period) {
+          btn.className = 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-hydro-700 shadow-xs cursor-pointer';
+        } else {
+          btn.className = 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer';
+        }
+      });
+      updateAnalyticsCharts();
+    }
+
+    function updateAnalyticsCharts() {
+      const ward = document.getElementById('analytics-ward').value;
+      const size = parseInt(document.getElementById('analytics-size').value, 10);
+      const wardFactor = {
+        'Wright Town': 1.0,
+        'Vijay Nagar': 1.06,
+        'Napier Town': 1.02,
+        'Civil Lines': 1.12,
+        'Gorakhpur': 0.94,
+        'Adhartal': 0.89
+      }[ward] || 1.0;
+
+      const baseDaily = Math.round(127.5 * size * wardFactor);
+      const wardAvgDaily = Math.round(135 * size * wardFactor);
+      const diffPct = Math.round(((baseDaily - wardAvgDaily) / wardAvgDaily) * 100);
+
+      document.getElementById('metric-household-avg').textContent = `${baseDaily} L/day`;
+      document.getElementById('metric-lpcd-text').textContent = `${Math.round(baseDaily / size)} Liters per capita/day (${ward})`;
+      document.getElementById('metric-monthly-bill').textContent = `₹ ${Math.round((baseDaily * 30) / 1000 * 27.5)}`;
+
+      const diffBadge = document.getElementById('metric-diff-badge');
+      diffBadge.textContent = `${diffPct}% vs ${ward} Avg`;
+
+      if (!trendChartInstance) return;
+
+      if (currentAnalyticsPeriod === 'daily') {
+        trendChartInstance.data.labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        trendChartInstance.data.datasets[0].data = [0.96, 1.01, 0.94, 1.02, 0.99, 1.10, 0.98].map(m => Math.round(baseDaily * m));
+        trendChartInstance.data.datasets[1].data = [1.0, 1.0, 1.0, 1.0, 1.0, 1.08, 1.04].map(m => Math.round(wardAvgDaily * m));
+        document.getElementById('trend-chart-subtitle').textContent = `Daily consumption in Liters (${ward})`;
+      } else if (currentAnalyticsPeriod === 'weekly') {
+        trendChartInstance.data.labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+        trendChartInstance.data.datasets[0].data = [6.9, 7.1, 6.8, 7.0].map(m => Math.round(baseDaily * m));
+        trendChartInstance.data.datasets[1].data = [7.0, 7.0, 7.0, 7.0].map(m => Math.round(wardAvgDaily * m));
+        document.getElementById('trend-chart-subtitle').textContent = `Weekly total consumption in Liters (${ward})`;
+      } else {
+        trendChartInstance.data.labels = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        trendChartInstance.data.datasets[0].data = [28, 27, 29, 30, 30, 31].map(m => Math.round(baseDaily * m));
+        trendChartInstance.data.datasets[1].data = [30, 30, 30, 30, 30, 30].map(m => Math.round(wardAvgDaily * m));
+        document.getElementById('trend-chart-subtitle').textContent = `6-Month historical volume in Liters (${ward})`;
+      }
+      trendChartInstance.update();
+    }
+
+    // =====================================================================
+    // SECTION 3: LEAKAGE REPORTING & TICKET STATUS LIST
+    // =====================================================================
+    function handlePhotoPreview(event) {
+      const file = event.target.files[0];
+      if (file) {
+        attachedPhotoName = file.name;
+        document.getElementById('photo-preview-name').textContent = file.name;
+        document.getElementById('photo-file-label').textContent = 'Photo attached';
+        document.getElementById('photo-preview-box').classList.remove('hidden');
+      }
+    }
+
+    function simulateSamplePhoto() {
+      attachedPhotoName = 'jmc_pipe_leak_evidence.jpg';
+      document.getElementById('photo-preview-name').textContent = attachedPhotoName;
+      document.getElementById('photo-file-label').textContent = 'Sample photo attached';
+      document.getElementById('photo-preview-box').classList.remove('hidden');
+    }
+
+    function clearPhotoPreview() {
+      attachedPhotoName = '';
+      document.getElementById('report-photo').value = '';
+      document.getElementById('photo-file-label').textContent = 'Tap to attach photo evidence';
+      document.getElementById('photo-preview-box').classList.add('hidden');
+    }
+
+    function submitLeakageReport(event) {
+      event.preventDefault();
+      const ward = document.getElementById('report-ward').value;
+      const landmark = document.getElementById('report-landmark').value.trim();
+      const type = document.getElementById('report-type').value;
+      const severity = document.getElementById('report-severity').value;
+      const notes = document.getElementById('report-notes').value.trim() || 'Citizen reported via Project AquaGrid portal.';
+
+      const randomCode = Math.floor(8413 + Math.random() * 500);
+      const newTicket = {
+        id: `JMC-2026-${randomCode}`,
+        ward,
+        landmark,
+        type,
+        severity,
+        status: 'Reported',
+        time: 'Just now',
+        notes,
+        hasPhoto: Boolean(attachedPhotoName)
+      };
+
+      LEAKAGE_TICKETS.unshift(newTicket);
+      document.getElementById('leakage-form').reset();
+      clearPhotoPreview();
+      renderTickets();
+      showToast(`Ticket ${newTicket.id} logged & dispatched to JMC ${ward} Ward Engineer.`);
+    }
+
+    function renderTickets() {
+      const filter = document.getElementById('ticket-status-filter').value;
+      const container = document.getElementById('tickets-list-container');
+      const filtered = LEAKAGE_TICKETS.filter(t => filter === 'ALL' || t.status === filter);
+
+      document.getElementById('sidebar-ticket-badge').textContent = LEAKAGE_TICKETS.filter(t => t.status !== 'Resolved').length;
+
+      const severityStyles = {
+        'Critical': 'bg-rose-100 text-rose-800',
+        'High': 'bg-orange-100 text-orange-800',
+        'Medium': 'bg-amber-100 text-amber-800',
+        'Low': 'bg-slate-100 text-slate-700'
+      };
+
+      const statusStyles = {
+        'Reported': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Dispatched': 'bg-hydro-50 text-hydro-700 border-hydro-200',
+        'In Progress': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Resolved': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
+
+      container.innerHTML = filtered.map(t => `
+        <div class="p-4 rounded-2xl border border-slate-200/90 hover:border-slate-300 transition-all bg-slate-50/40 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-bold text-hydro-700 bg-hydro-50 px-2 py-0.5 rounded-md border border-hydro-100">${t.id}</span>
+              <span class="text-xs font-bold text-slate-900">${t.ward}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${severityStyles[t.severity]}">${t.severity}</span>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusStyles[t.status]}">${t.status}</span>
+          </div>
+
+          <div>
+            <p class="text-sm font-bold text-slate-900">${t.type} — <span class="font-medium text-slate-700">${t.landmark}</span></p>
+            <p class="text-xs text-slate-600 mt-1">${t.notes}</p>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200/60">
+            <span class="flex items-center gap-1">
+              <i data-lucide="clock" class="w-3 h-3"></i> ${t.time}
+            </span>
+            ${t.hasPhoto ? `<span class="flex items-center gap-1 text-hydro-700 font-semibold"><i data-lucide="image" class="w-3 h-3"></i> Geo-Photo Attached</span>` : `<span>No photo</span>`}
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // =====================================================================
+    // SECTION 4: CONSERVATION RECOMMENDATIONS & PLEDGE TRACKER
+    // =====================================================================
+    function setConservationProfile(profile) {
+      currentProfileFilter = profile;
+      document.querySelectorAll('.profile-pill').forEach(btn => {
+        if (btn.dataset.profile === profile) {
+          btn.className = 'profile-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-hydro-900 shadow-xs cursor-pointer';
+        } else {
+          btn.className = 'profile-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white cursor-pointer';
+        }
+      });
+      renderConservationTips();
+    }
+
+    function toggleTipPledge(tipId) {
+      const tip = CONSERVATION_TIPS.find(t => t.id === tipId);
+      if (tip) {
+        tip.checked = !tip.checked;
+        renderConservationTips();
+        if (tip.checked) {
+          showToast(`Pledged: "${tip.title}" (+${tip.litersSaved.toLocaleString()} L/month saved!)`);
+        }
+      }
+    }
+
+    function renderConservationTips() {
+      const grid = document.getElementById('conservation-cards-grid');
+      const visibleTips = CONSERVATION_TIPS.filter(t => currentProfileFilter === 'all' || t.category === currentProfileFilter);
+
+      // Update Pledge Summary Metrics across ALL tips
+      const activeTips = CONSERVATION_TIPS.filter(t => t.checked);
+      const totalLiters = activeTips.reduce((sum, t) => sum + t.litersSaved, 0);
+      const totalRupees = activeTips.reduce((sum, t) => sum + t.rupeesSaved, 0);
+      const pct = Math.round((activeTips.length / CONSERVATION_TIPS.length) * 100);
+
+      document.getElementById('pledge-count-badge').textContent = `${activeTips.length} / ${CONSERVATION_TIPS.length} Active`;
+      document.getElementById('pledge-liters-saved').textContent = `${totalLiters.toLocaleString()} L`;
+      document.getElementById('pledge-money-saved').textContent = `₹ ${totalRupees}`;
+      document.getElementById('pledge-progress-bar').style.width = `${pct}%`;
+
+      grid.innerHTML = visibleTips.map(tip => `
+        <div onclick="toggleTipPledge('${tip.id}')" class="rounded-2xl p-5 border transition-all cursor-pointer flex flex-col justify-between space-y-4 ${tip.checked ? 'bg-aqua-50/50 border-aqua-400 shadow-xs' : 'bg-white border-slate-200/80 hover:border-hydro-300'}">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${tip.difficulty}</span>
+              <div class="w-6 h-6 rounded-lg flex items-center justify-center border transition-colors ${tip.checked ? 'bg-aqua-600 border-aqua-600 text-white' : 'border-slate-300 bg-white text-transparent'}">
+                <i data-lucide="check" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <h3 class="font-display font-bold text-base text-slate-900">${tip.title}</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">${tip.desc}</p>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs">
+            <div>
+              <span class="text-slate-400 block text-[10px] uppercase font-bold">Est. Savings</span>
+              <span class="font-bold text-hydro-700">${tip.litersSaved.toLocaleString()} L / mo</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block text-[10px] uppercase font-bold">Bill Impact</span>
+              <span class="font-bold text-emerald-700">~₹ ${tip.rupeesSaved} / mo</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // =====================================================================
+    // SECTION 5: RAINWATER HARVESTING (RWH) CALCULATOR
+    // =====================================================================
+    function setRwhUnit(unit) {
+      if (unit === rwhUnit) return;
+      const input = document.getElementById('rwh-area-input');
+      let val = parseFloat(input.value) || 1500;
+      if (unit === 'sqm') {
+        val = Math.round(val * 0.092903);
+        document.getElementById('unit-sqm').className = 'px-2.5 py-1 rounded-md bg-white text-hydro-700 shadow-xs cursor-pointer';
+        document.getElementById('unit-sqft').className = 'px-2.5 py-1 rounded-md text-slate-600 cursor-pointer';
+      } else {
+        val = Math.round(val / 0.092903);
+        document.getElementById('unit-sqft').className = 'px-2.5 py-1 rounded-md bg-white text-hydro-700 shadow-xs cursor-pointer';
+        document.getElementById('unit-sqm').className = 'px-2.5 py-1 rounded-md text-slate-600 cursor-pointer';
+      }
+      rwhUnit = unit;
+      input.value = val;
+      calculateRWH();
+    }
+
+    function syncRwhArea(sliderVal) {
+      const val = rwhUnit === 'sqft' ? sliderVal : Math.round(sliderVal * 0.092903);
+      document.getElementById('rwh-area-input').value = val;
+      calculateRWH();
+    }
+
+    function calculateRWH() {
+      const rawArea = parseFloat(document.getElementById('rwh-area-input').value) || 0;
+      const areaSqm = rwhUnit === 'sqft' ? rawArea * 0.092903 : rawArea;
+      const coeff = parseFloat(document.getElementById('rwh-surface').value) || 0.85;
+      const rainfallMm = parseFloat(document.getElementById('rwh-rainfall').value) || 1350;
+      const members = parseInt(document.getElementById('rwh-members').value, 10) || 4;
+
+      document.getElementById('rwh-rainfall-label').textContent = `${rainfallMm.toLocaleString()} mm ${rainfallMm === 1350 ? '(IMD Normal)' : ''}`;
+
+      // Formula: Area (sq.m) * Rainfall (mm) * Runoff Coefficient = Liters/year
+      const annualLiters = Math.round(areaSqm * rainfallMm * coeff);
+      const tankers = Math.max(1, Math.round(annualLiters / 5000));
+      const dailyDemand = members * 135;
+      const autonomyDays = Math.round(annualLiters / dailyDemand);
+
+      // Sizing recommendations
+      let pitDim = '1.2m × 1.2m × 2.0m';
+      let cost = '₹ 18,500';
+      let sysType = 'Percolation Recharge Pit';
+
+      if (areaSqm > 250) {
+        pitDim = '2.0m × 2.0m × 3.0m';
+        cost = '₹ 42,000';
+        sysType = 'Borewell Recharge + Dual Filter';
+      } else if (areaSqm > 120) {
+        pitDim = '1.5m × 1.5m × 2.5m';
+        cost = '₹ 24,500';
+        sysType = 'Borewell Recharge + Sump';
+      }
+
+      document.getElementById('rwh-annual-liters').textContent = `${annualLiters.toLocaleString()} Liters`;
+      document.getElementById('rwh-tankers-eq').textContent = `≈ ${tankers} Water Tankers (5,000L)`;
+      document.getElementById('rwh-autonomy-days').textContent = `${autonomyDays} days`;
+      document.getElementById('rwh-pit-dim').textContent = pitDim;
+      document.getElementById('rwh-est-cost').textContent = cost;
+      document.getElementById('rwh-system-badge').textContent = sysType;
+    }
+
+    // =====================================================================
+    // TOAST & MODAL UTILITIES (No alert() or confirm())
+    // =====================================================================
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-xl border border-slate-700 animate-bounce';
+      toast.innerHTML = `
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.remove('animate-bounce');
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function showHelplineModal() {
+      document.getElementById('helpline-modal').classList.remove('hidden');
+    }
+
+    function closeHelplineModal() {
+      document.getElementById('helpline-modal').classList.add('hidden');
+    }
+
+    // =====================================================================
+    // INITIALIZE APPLICATION ON WINDOW LOAD
+    // =====================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderZones();
+      initAnalyticsCharts();
+      updateAnalyticsCharts();
+      renderTickets();
+      renderConservationTips();
+      calculateRWH();
+    });
+  </script>
+</body>
+</html>
